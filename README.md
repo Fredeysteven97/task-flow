@@ -2,7 +2,7 @@
 
 Aplicación web Full-Stack de gestión de tareas con autenticación real, persistencia en la nube, seguridad a nivel de fila (*Row Level Security*) y sincronización instantánea entre dispositivos mediante WebSockets.
 
-🔗 **Demo en vivo:** [https://task-flow-khakivercel.app-psi.]
+🔗 **Demo en vivo:** [task-flow-khaki-psi.vercel.app](task-flow-khaki-psi.vercel.app)
 
 ---
 
