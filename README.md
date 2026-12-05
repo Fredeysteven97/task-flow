@@ -1,75 +1,66 @@
-# React + TypeScript + Vite
+# TaskFlow — Gestor de Tareas Full-Stack en Tiempo Real
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web Full-Stack de gestión de tareas con autenticación real, persistencia en la nube, seguridad a nivel de fila (*Row Level Security*) y sincronización instantánea entre dispositivos mediante WebSockets.
 
-Currently, two official plugins are available:
+🔗 **Demo en vivo:** [https://task-flow-khakivercel.app-psi.]
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Características Principales
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Autenticación Completa:** Registro e inicio de sesión seguro con correo electrónico y contraseña mediante Supabase Auth (tokens JWT).
+- **Operaciones CRUD en la Nube:** Creación, lectura, actualización de estado (completada/pendiente) y eliminación de tareas persistidas en PostgreSQL.
+- **Seguridad Multiusuario (RLS):** Políticas de seguridad configuradas directamente en PostgreSQL (`auth.uid() = usuario_id`) que garantizan que cada usuario solo pueda leer y modificar sus propios registros.
+- **Sincronización en Tiempo Real (WebSockets):** Suscripción activa a cambios de PostgreSQL (*Supabase Realtime*) para reflejar modificaciones al instante entre múltiples pestañas o dispositivos sin recargar la página.
+- **Métricas y Filtros Dinámicos:** Contadores en vivo (total, pendientes, completadas) y filtrado instantáneo en el cliente.
+- **Manejo Robusto de Estados:** Control de estados de carga individuales por fila, validación de formularios y manejo de errores de red.
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Stack Tecnológico
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Frontend:** React 19, TypeScript, Vite, CSS3 (Diseño responsivo en tema oscuro).
+- **Backend & Base de Datos (BaaS):** Supabase (PostgreSQL, Supabase Auth, Supabase Realtime).
+- **Calidad de Código y Despliegue:** ESLint, Git/GitHub, Vercel.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Arquitectura de la Base de Datos
 
-```
+El proyecto implementa una relación **Uno a Muchos (`1:N`)** entre la tabla de usuarios gestionada por Supabase (`auth.users`) y la tabla `tareas`:
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+```sql
+CREATE TABLE tareas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  titulo TEXT NOT NULL,
+  prioridad TEXT NOT NULL DEFAULT 'media',
+  completada BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  usuario_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE
+);
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+ALTER TABLE tareas ENABLE ROW LEVEL SECURITY;
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+CREATE POLICY "Usuarios gestionan sus propias tareas"
+ON tareas
+FOR ALL
+USING (auth.uid() = usuario_id)
+WITH CHECK (auth.uid() = usuario_id);
 
-```
+## Arquitectura del proyecto 
+
+task-flow/
+├── src/
+│   ├── components/
+│   │   ├── AuthForm.tsx    # Formulario unificado de Login y Registro
+│   │   ├── TaskForm.tsx    # Creación de tareas (INSERT en PostgreSQL)
+│   │   └── TaskList.tsx    # Renderizado, actualización (UPDATE) y borrado (DELETE)
+│   ├── lib/
+│   │   └── supabase.ts     # Inicialización y validación del cliente Supabase
+│   ├── types/
+│   │   └── task.ts         # Interfaces y tipos estrictos en TypeScript
+│   ├── App.tsx             # Gestión de sesión, filtros y suscripción Realtime
+│   ├── App.css             # Estilos globales y de componentes
+│   └── main.tsx            # Punto de entrada de React
+├── .env.example            # Plantilla de variables de entorno requeridas
+└── package.json
